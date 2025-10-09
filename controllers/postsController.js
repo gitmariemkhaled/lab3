@@ -1,38 +1,35 @@
 const Post = require("../models/posts");
+const CustomError = require("../utils/CustomError");
 
-//  Create post
-const createPost = async (req, res) => {
+// Create post
+const createPost = async (req, res, next) => {
   try {
     const post = new Post(req.body);
     await post.save();
-    res.status(201).json(post);
+    res.status(201).json({
+      status: "success",
+      message: "Post created successfully",
+      data: post,
+    });
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    next(err);
   }
 };
 
-
-//  Get all posts (with pagination)
-const getAllPosts = async (req, res) => {
+// Get all posts (with pagination)
+const getAllPosts = async (req, res, next) => {
   try {
-    
     const { page = 1, limit = 10 } = req.query;
-
-    
     const skip = (page - 1) * limit;
 
-    
-    const postsPromise = Post.find()
-      .populate("userId", "name email") 
-      .skip(Number(skip))
-      .limit(Number(limit))
-      .sort({ createdAt: -1 }); 
-
-    
-    const totalPromise = Post.countDocuments();
-
-    
-    const [posts, total] = await Promise.all([postsPromise, totalPromise]);
+    const [posts, total] = await Promise.all([
+      Post.find()
+        .populate("userId", "name email")
+        .skip(Number(skip))
+        .limit(Number(limit))
+        .sort({ createdAt: -1 }),
+      Post.countDocuments(),
+    ]);
 
     res.status(200).json({
       status: "success",
@@ -46,46 +43,54 @@ const getAllPosts = async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 };
 
-
-//  Get post by ID
-const getPostById = async (req, res) => {
+// Get post by ID
+const getPostById = async (req, res, next) => {
   try {
     const post = await Post.findById(req.params.id).populate("userId", "name email");
-    if (!post) return res.status(404).json({ error: "Post not found" });
-    res.json(post);
+    if (!post) throw new CustomError("Post not found", 404);
+
+    res.status(200).json({
+      status: "success",
+      data: post,
+    });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 };
 
-//  Delete post
-const deletePost = async (req, res) => {
+// Update post
+const updatePost = async (req, res, next) => {
+  try {
+    const post = await Post.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!post) throw new CustomError("Post not found", 404);
+
+    res.status(200).json({
+      status: "success",
+      message: "Post updated successfully",
+      data: post,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Delete post
+const deletePost = async (req, res, next) => {
   try {
     const post = await Post.findByIdAndDelete(req.params.id);
-    if (!post) return res.status(404).json({ error: "Post not found" });
-    res.json({ message: "Post deleted successfully" });
+    if (!post) throw new CustomError("Post not found", 404);
+
+    res.status(200).json({
+      status: "success",
+      message: "Post deleted successfully",
+    });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    next(err);
   }
 };
 
-//  Update post
-const updatePost = async (req, res) => {
-  try {
-    const post = await Post.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true } 
-    );
-    if (!post) return res.status(404).json({ error: "Post not found" });
-    res.json(post);
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-};
-
-module.exports = { createPost, getAllPosts, getPostById, deletePost,updatePost };
+module.exports = { createPost, getAllPosts, getPostById, updatePost, deletePost };

@@ -1,4 +1,6 @@
 const { Router } = require("express");
+const validate = require("../middlewares/validate");
+const { createUserSchema, updateUserSchema } = require("../validationSchemas/userSchemas");
 const {
   getAllUsers,
   getUserById,
@@ -16,9 +18,10 @@ router.get("/", getAllUsers);
 router.get("/:id", getUserById);
 
 // create user
-router.post("/", createUser);
+router.post("/", validate(createUserSchema), createUser);
 
-router.put("/:id", updateUser);
+// update user
+router.put("/:id", validate(updateUserSchema), updateUser);
 
 // delete user
 router.delete("/:id", deleteUser);
